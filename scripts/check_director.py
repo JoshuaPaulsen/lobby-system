@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fails when LobbyDirector looks its game modes up behind `??` on a field that already has a value: the lookup then
-never runs and no round can start. Fixed in b80018d, lost in fb51634. Usage: python3 scripts/check_modes.py [--selftest]"""
+never runs and no round can start. Fixed in b80018d, lost in fb51634. Fails too when a synced value is not sent to
+clients in RpcMirror. Usage: python3 scripts/check_director.py [--selftest]"""
 import pathlib, re, sys
 
 FILE = pathlib.Path(__file__).resolve().parent.parent / "Libraries/LobbySystem/Code/LobbyDirector.cs"
@@ -16,13 +17,24 @@ def broken(src):
     return ""
 
 
+def not_sent(src):
+    synced = re.findall(r"\[Sync\([^\]]*\)\]\s*public\s+\w+\s+(\w+)", re.sub(r"//[^\n]*", "", src))   # [Property, Sync] is set in the scene
+    body = re.search(r"void RpcMirror\([^)]*\)\s*\{(.*?)\n\t\}", src, re.S)
+    missing = [n for n in synced if not body or not re.search(rf"\b{n} = ", body.group(1))]
+    return f"not sent to clients: {', '.join(missing)}" if missing or not synced else ""
+
+
 if __name__ == "__main__":
     if "--selftest" in sys.argv:
         field = "IReadOnlyList<IGameMode> _modes = Array.Empty<IGameMode>();\n"
         assert broken(field + "IReadOnlyList<IGameMode> Modes => _modes ?? ResolveModes();")
         assert broken(field + "IReadOnlyList<IGameMode> Modes => _modes;")
         assert not broken(field + "bool _r;\nIReadOnlyList<IGameMode> Modes => _r ? _modes : ResolveModes();")
+        sync = "[Sync( SyncFlags.FromHost )] public int A { get; set; }\n"
+        assert not_sent(sync) and not_sent(sync + "void RpcMirror( int a )\n\t{\n\t\tB = a;\n\t}")
+        assert not not_sent(sync + "void RpcMirror( int a )\n\t{\n\t\tA = a;\n\t}")
         print("selftest ok")
-    why = broken(FILE.read_text(encoding="utf-8-sig"))
-    print(f"LobbyDirector: {why}" if why else "LobbyDirector: modes are looked up")
+    src = FILE.read_text(encoding="utf-8-sig")
+    why = broken(src) or not_sent(src)
+    print(f"LobbyDirector: {why}" if why else "LobbyDirector: modes are looked up, every synced value is sent")
     sys.exit(1 if why else 0)

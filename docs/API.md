@@ -137,7 +137,7 @@ Reads the `Use` input action. Calls `LobbyDirector.Current.RequestModeMenu()`.
 
 ## Netcode model
 
-- **Host-authoritative state** is `[Sync(SyncFlags.FromHost)]` on the director and your pawn's role fields. The host writes; clients read.
+- **Host-authoritative state** is `[Sync(SyncFlags.FromHost)]` on the director and your pawn's role fields. The host writes; clients read. The director also sends its values itself, so it can stay an ordinary scene object; `UseRoundMap` is not sent, set it in the scene.
 - **Owner-authoritative state** (look direction, input-driven animation flags) is plain `[Sync]` on your pawn — the owner writes, proxies read.
 - **State mutations flow** owner-detects → `[Rpc.Host]` validates → `[Rpc.Broadcast]` applies. Don't let a client write host-authoritative state directly.
 - **Teleports broadcast** so proxies don't visually desync.
