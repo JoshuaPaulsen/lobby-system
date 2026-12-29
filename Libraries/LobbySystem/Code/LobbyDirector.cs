@@ -59,7 +59,10 @@ public sealed class LobbyDirector : Component
 	int LiveCount => _agents.Count;
 
 	IReadOnlyList<IGameMode> _modes = Array.Empty<IGameMode>();
-	public IReadOnlyList<IGameMode> Modes => _modes ?? ResolveModes();
+	// Do not go back to `_modes ?? ResolveModes()`: the field above starts with a value, so the lookup never ran,
+	// Modes stayed empty and StartRound refused every round (b80018d; lost again in fb51634).
+	bool _modesResolved;
+	public IReadOnlyList<IGameMode> Modes => _modesResolved ? _modes : ResolveModes();
 	public IGameMode ActiveMode => Modes.Count > 0 ? Modes[ Math.Clamp( ActiveModeIndex, 0, Modes.Count - 1 ) ] : null;
 
 	IReadOnlyList<IGameMode> ResolveModes()
@@ -68,6 +71,7 @@ public sealed class LobbyDirector : Component
 		{
 			var catalog = Scene.GetAllComponents<IGameModeCatalog>().FirstOrDefault();
 			_modes = catalog?.Modes ?? (IReadOnlyList<IGameMode>)Array.Empty<IGameMode>();
+			_modesResolved = _modes.Count > 0;   // keep looking until there is one: the director can wake before the catalog
 		}
 		catch
 		{

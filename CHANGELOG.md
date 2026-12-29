@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Fixed: no round could start, because the game modes were never looked up.
+
 ## 0.2.0
 - Reworked into a clean multiplayer template you press Play on, with no game-specific theming.
 - Player: the standard s&box Citizen with a working third-person controller (`LobbyPlayer`: WASD, run, jump, camera, animation) that implements `ILobbyAgent`.
