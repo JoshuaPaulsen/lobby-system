@@ -139,6 +139,7 @@ public sealed class LobbyNetworkManager : Component, Component.INetworkListener
 
 		if ( isBot )
 		{
+			go.Tags.Add( "bot" );   // before the spawn, so clients get it too; Checkpoint System skips these
 			var rend = go.Components.GetInChildren<SkinnedModelRenderer>();
 			if ( rend is not null ) rend.Tint = BotTint;
 		}

@@ -2,6 +2,9 @@
 
 ## Unreleased
 - Fixed: no round could start, because the game modes were never looked up.
+- Fixed: clients, and players who joined late, saw 00:00, no banner and no results when the director was an ordinary scene object, as in the demo.
+- Bots carry the tag `bot`.
+- New `MenuVisible`: use it in your HUD instead of `MenuOpen`, which is the host's menu and is now true on clients too.
 
 ## 0.2.0
 - Reworked into a clean multiplayer template you press Play on, with no game-specific theming.

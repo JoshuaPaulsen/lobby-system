@@ -78,6 +78,6 @@ void RequestInteract( MyPawn target )
 
 ## HUD
 
-Any Razor `PanelComponent` can read `LobbyDirector.Current` — `LobbyHud` is the reference. Useful members: `State`, `RoundLive`, `TimeLeftSeconds`, `StatusMessage`, `MenuOpen`/`SuggestMenuOpen`, `Modes`, `PickMode(i)`, `ChatLine`/`ChatVisible`, `EventPulse`.
+Any Razor `PanelComponent` can read `LobbyDirector.Current` — `LobbyHud` is the reference. Useful members: `State`, `RoundLive`, `TimeLeftSeconds`, `StatusMessage`, `MenuVisible`/`SuggestMenuOpen`, `Modes`, `PickMode(i)`, `ChatLine`/`ChatVisible`, `EventPulse`.
 
 Full type reference: [API.md](API.md).

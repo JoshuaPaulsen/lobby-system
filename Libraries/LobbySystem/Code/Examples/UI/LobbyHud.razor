@@ -9,11 +9,11 @@
 	{
 		<text></text>
 	}
-	else if ( Dir.MenuOpen || Dir.SuggestMenuOpen )
+	else if ( Dir.MenuVisible )
 	{
 		<div class="menu">
 			<div class="title">MULTIPLAYER LOBBY</div>
-			<div class="sub">@(Dir.MenuOpen ? "Choose a game mode" : "Suggest a mode to the host")</div>
+			<div class="sub">@(Dir.SuggestMenuOpen ? "Suggest a mode to the host" : "Choose a game mode")</div>
 			<div class="row">
 				@for ( int i = 0; i < Dir.Modes.Count; i++ )
 				{
@@ -76,6 +76,6 @@
 	}
 
 	protected override int BuildHash() => System.HashCode.Combine(
-		Dir?.State, Dir?.MenuOpen, Dir?.SuggestMenuOpen, Dir?.RoundLive,
+		Dir?.State, Dir?.MenuVisible, Dir?.SuggestMenuOpen, Dir?.RoundLive,
 		Dir?.TimeLeftSeconds, Dir?.StatusMessage, Dir?.ChatLine, Dir?.ChatVisible );
 }

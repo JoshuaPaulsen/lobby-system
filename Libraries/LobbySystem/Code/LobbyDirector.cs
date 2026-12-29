@@ -5,7 +5,7 @@
 /// the synced countdown, optional map loading and agent tracking, then hands the actual rules to the active
 /// <see cref="IGameMode"/>. Host-authoritative; clients read the synced values.
 /// </summary>
-public sealed class LobbyDirector : Component
+public sealed class LobbyDirector : Component, Component.INetworkListener
 {
 	public static LobbyDirector Current { get; private set; } = null!;
 
@@ -46,6 +46,9 @@ public sealed class LobbyDirector : Component
 
 	/// <summary>Local flag: a client opened the menu to suggest a mode to the host.</summary>
 	public bool SuggestMenuOpen { get; set; }
+
+	/// <summary>Draw the menu on this screen? MenuOpen is the HOST's menu and reaches every client: use this in a HUD.</summary>
+	public bool MenuVisible => SuggestMenuOpen || (MenuOpen && (!Networking.IsActive || Networking.IsHost));
 
 	float _timeRemaining;
 	float _restartAt;
@@ -262,6 +265,8 @@ public sealed class LobbyDirector : Component
 		// Only the host drives round state; clients render the synced values.
 		if ( Networking.IsActive && !Networking.IsHost ) return;
 
+		TickMirror();
+
 		if ( MenuOpen ) { StatusMessage = "Select a game mode"; return; }
 
 		switch ( State )
@@ -289,6 +294,41 @@ public sealed class LobbyDirector : Component
 				}
 				break;
 		}
+	}
+
+	// ── The state, sent to clients ──
+	// [Sync] only works on a network object. A director that sits in the scene, as in this library's own demo, is
+	// not one: clients saw 00:00 and no results. So the host also sends the values when one changes (about once a
+	// second in a round), and every half second for a while after a join, as the first message can arrive before
+	// the joiner's scene does. A new synced value goes in here too: scripts/check_director.py fails without it.
+	const float RestateSeconds = 45f;
+	float _restateUntil = -1f;
+	int _lastMirror;
+
+	void Component.INetworkListener.OnActive( Connection channel ) => _restateUntil = Time.Now + RestateSeconds;
+
+	void TickMirror()
+	{
+		if ( !Networking.IsActive || Network.Active ) return;   // solo, or a network object, where [Sync] does it
+		int joinTick = Time.Now < _restateUntil ? (int)(Time.Now * 2f) : 0;
+		int stamp = HashCode.Combine( HashCode.Combine( State, TimeLeftSeconds, MenuOpen, ActiveModeIndex ), Banner, StatusMessage, EventPulse, _roundLive, joinTick );
+		if ( stamp == _lastMirror ) return;
+		_lastMirror = stamp;
+		RpcMirror( (int)State, TimeLeftSeconds, MenuOpen, ActiveModeIndex, Banner ?? "", StatusMessage ?? "", EventPulse, _roundLive );
+	}
+
+	[Rpc.Broadcast( NetFlags.HostOnly )]
+	public void RpcMirror( int state, int timeLeft, bool menuOpen, int mode, string banner, string status, int pulse, bool roundLive )
+	{
+		if ( !Networking.IsActive || Networking.IsHost ) return;   // the host has the real values
+		State = (LobbyState)state;
+		TimeLeftSeconds = timeLeft;
+		MenuOpen = menuOpen;
+		ActiveModeIndex = mode;
+		Banner = banner;
+		StatusMessage = status;
+		EventPulse = pulse;
+		_roundLive = roundLive;
 	}
 
 	/// <summary>Begin a round with the given mode index. Host only.</summary>
