@@ -29,7 +29,8 @@ The reusable round/lobby lifecycle. One per scene. Host-authoritative.
 | `ActiveModeIndex` | int | Index into `Modes` of the running mode. |
 | `ActiveMode` | `IGameMode` | The running mode (or null if no catalog). |
 | `Modes` | `IReadOnlyList<IGameMode>` | From your `IGameModeCatalog`. |
-| `MenuOpen` | bool | Host's mode menu is open. |
+| `MenuOpen` | bool | Host's mode menu is open. True on every client too, so do not draw a menu from it. |
+| `MenuVisible` | bool | LOCAL: draw the menu on this screen. |
 | `SuggestMenuOpen` | bool | LOCAL: a client's suggestion menu is open. |
 | `TimeLeftSeconds` | int | Countdown (whole seconds — int so it syncs once a second, not every frame). |
 | `StatusMessage` | string | Lobby/idle status text. |

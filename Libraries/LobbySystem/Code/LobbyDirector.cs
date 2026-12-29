@@ -47,6 +47,9 @@ public sealed class LobbyDirector : Component, Component.INetworkListener
 	/// <summary>Local flag: a client opened the menu to suggest a mode to the host.</summary>
 	public bool SuggestMenuOpen { get; set; }
 
+	/// <summary>Draw the menu on this screen? MenuOpen is the HOST's menu and reaches every client: use this in a HUD.</summary>
+	public bool MenuVisible => SuggestMenuOpen || (MenuOpen && (!Networking.IsActive || Networking.IsHost));
+
 	float _timeRemaining;
 	float _restartAt;
 	TimeUntil _startGrace;
